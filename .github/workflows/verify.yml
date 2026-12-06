@@ -1,0 +1,31 @@
+name: Verify native Pi planning pack
+on: [push]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install exact Pi runtime
+        run: |
+          node --version
+          npm install --prefix "$RUNNER_TEMP/pi-runtime" --ignore-scripts --no-audit --no-fund @earendil-works/pi-coding-agent@1.8.0
+      - name: Install and discover skills in a disconnected Pi profile
+        run: |
+          mkdir -p "$RUNNER_TEMP/pi-profile" "$RUNNER_TEMP/pi-work" "$RUNNER_TEMP/pi-home"
+          sudo unshare --net --setgid "$(id -g)" --setuid "$(id -u)" env "HOME=$RUNNER_TEMP/pi-home" "PATH=$PATH" "PI_CODING_AGENT_DIR=$RUNNER_TEMP/pi-profile" bash -ec '
+            src="$PWD"
+            cli="$1/pi-runtime/node_modules/.bin/pi"
+            pkg="$1/pi-runtime/node_modules/@earendil-works/pi-coding-agent"
+            export NODE_NO_WARNINGS=1
+            cd "$1/pi-work"
+            "$cli" --version
+            "$cli" install "$src"
+            "$cli" list
+            entry=$(node -p "require(process.argv[1]).exports[\".\"].import ?? require(process.argv[1]).exports[\".\"].default" "$pkg/package.json")
+            node "$src/verify.mjs" "$pkg/$entry" "$PWD" "$PI_CODING_AGENT_DIR" "$src"
+          ' bash "$RUNNER_TEMP"

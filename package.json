@@ -1,0 +1,14 @@
+{
+  "name": "giky-api-pi-workflow-pack",
+  "version": "0.1.0",
+  "description": "Twenty existing Giky API planning skills for Pi",
+  "homepage": "https://gikyapi.com/",
+  "keywords": [
+    "pi-package"
+  ],
+  "pi": {
+    "skills": [
+      "./skills"
+    ]
+  }
+}
